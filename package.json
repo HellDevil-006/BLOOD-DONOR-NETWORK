@@ -1,0 +1,25 @@
+{
+  "name": "blood-donor-network",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Location-based Blood Donor Network connecting donors, patients, hospitals, and blood banks in emergencies.",
+  "packageManager": "pnpm@10.22.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "db:generate": "pnpm --filter @blood-donor/api db:generate",
+    "db:migrate": "pnpm --filter @blood-donor/api db:migrate",
+    "db:push": "pnpm --filter @blood-donor/api db:push"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.7.3"
+  }
+}
