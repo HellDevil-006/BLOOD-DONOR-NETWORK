@@ -1,6 +1,14 @@
 import type { AuthTokens } from '@blood-donor/shared';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+function getApiBase(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+    return '/api/v1';
+  }
+  return 'http://localhost:4000/api/v1';
+}
 
 const ACCESS_TOKEN_KEY = 'bdn_access_token';
 const REFRESH_TOKEN_KEY = 'bdn_refresh_token';
@@ -41,11 +49,20 @@ export class ApiError extends Error {
   }
 }
 
+function safeParseJson(text: string): any {
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 async function tryRefreshToken(): Promise<string | null> {
   const { refreshToken } = getStoredTokens();
   if (!refreshToken) return null;
 
-  const res = await fetch(`${API_BASE}/auth/refresh`, {
+  const res = await fetch(`${getApiBase()}/auth/refresh`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refreshToken }),
@@ -62,6 +79,7 @@ async function tryRefreshToken(): Promise<string | null> {
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const apiBase = getApiBase();
   const { accessToken } = getStoredTokens();
   const headers = new Headers(init.headers);
   if (!headers.has('Content-Type') && init.body) {
@@ -71,18 +89,18 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
 
-  let res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  let res = await fetch(`${apiBase}${path}`, { ...init, headers });
 
   if (res.status === 401 && accessToken) {
     const nextToken = await tryRefreshToken();
     if (nextToken) {
       headers.set('Authorization', `Bearer ${nextToken}`);
-      res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+      res = await fetch(`${apiBase}${path}`, { ...init, headers });
     }
   }
 
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  const data = safeParseJson(text);
 
   if (!res.ok) {
     const message =
@@ -90,6 +108,10 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       (Array.isArray(data?.message) ? data.message.join(', ') : null) ||
       `Request failed (${res.status})`;
     throw new ApiError(message, res.status, data);
+  }
+
+  if (text && data === null) {
+    throw new ApiError('Unexpected non-JSON response from server', res.status);
   }
 
   return data as T;

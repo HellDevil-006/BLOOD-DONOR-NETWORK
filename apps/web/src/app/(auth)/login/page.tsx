@@ -21,25 +21,34 @@ export default function LoginPage() {
   const [consentGiven, setConsentGiven] = useState(true);
   const [captcha, setCaptcha] = useState<CaptchaChallengeResponse | null>(null);
   const [captchaAnswer, setCaptchaAnswer] = useState('');
-  const [captchaLoading, setCaptchaLoading] = useState(false);
+  const [captchaLoading, setCaptchaLoading] = useState(true);
+  const [captchaError, setCaptchaError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const loadCaptcha = useCallback(async () => {
+  const loadCaptcha = useCallback(async (retryOnWake = true) => {
     setCaptchaLoading(true);
+    setCaptchaError(null);
     try {
       const challenge = await apiFetch<CaptchaChallengeResponse>('/auth/captcha');
       setCaptcha(challenge);
       setCaptchaAnswer('');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not load CAPTCHA');
+      const isWarmup = err instanceof ApiError && (err.status === 502 || err.status === 503);
+      if (retryOnWake && (isWarmup || !(err instanceof ApiError))) {
+        setCaptchaError('Waking up server...');
+        await new Promise((r) => setTimeout(r, 2500));
+        return loadCaptcha(false);
+      }
+      setCaptcha(null);
+      setCaptchaError(err instanceof ApiError ? err.message : 'Could not load CAPTCHA');
     } finally {
       setCaptchaLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadCaptcha();
+    loadCaptcha(true);
   }, [loadCaptcha]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -64,7 +73,7 @@ export default function LoginPage() {
       router.push(tokens.user.role === 'DONOR' ? '/donor' : '/requests');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Verification failed');
-      await loadCaptcha();
+      await loadCaptcha(false);
     } finally {
       setSubmitting(false);
     }
@@ -135,7 +144,7 @@ export default function LoginPage() {
               <span className="text-xs font-semibold text-slate-700">Security CAPTCHA</span>
               <button
                 type="button"
-                onClick={loadCaptcha}
+                onClick={() => loadCaptcha(false)}
                 disabled={captchaLoading}
                 className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
               >
@@ -151,10 +160,18 @@ export default function LoginPage() {
                   alt="CAPTCHA challenge"
                   className="h-14 w-44 rounded-lg border border-slate-200 bg-white object-contain"
                 />
-              ) : (
-                <div className="flex h-14 w-44 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs text-slate-400">
-                  Loading...
+              ) : captchaLoading ? (
+                <div className="flex h-14 w-44 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-center text-xs text-slate-500">
+                  {captchaError || 'Loading...'}
                 </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => loadCaptcha(false)}
+                  className="flex h-14 w-44 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-2 text-center text-xs font-medium text-red-700 hover:bg-red-100"
+                >
+                  Tap to Retry
+                </button>
               )}
 
               <input
@@ -167,6 +184,10 @@ export default function LoginPage() {
                 className="h-14 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-center font-mono text-base font-bold uppercase tracking-widest focus:border-red-500 focus:outline-none"
               />
             </div>
+
+            {captchaError && !captchaLoading && (
+              <p className="mt-2 text-xs text-red-600">{captchaError}</p>
+            )}
           </div>
 
           <label className="flex items-start gap-2 text-xs text-slate-600">
