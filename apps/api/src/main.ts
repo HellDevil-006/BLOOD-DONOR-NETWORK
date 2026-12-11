@@ -10,8 +10,9 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
   app.use(helmet());
+  const rawCors = configService.get<string>('CORS_ORIGIN');
   app.enableCors({
-    origin: configService.get<string>('CORS_ORIGIN')?.split(',') || ['http://localhost:3000'],
+    origin: rawCors === '*' ? true : rawCors?.split(',') || ['http://localhost:3000'],
     credentials: true,
   });
   app.setGlobalPrefix('api/v1');

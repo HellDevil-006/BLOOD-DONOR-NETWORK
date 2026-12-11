@@ -6,6 +6,7 @@
     "build": "nest build",
     "dev": "nest start --watch",
     "start": "node dist/main",
+    "start:prod": "prisma db push && node dist/main",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "db:generate": "prisma generate",
