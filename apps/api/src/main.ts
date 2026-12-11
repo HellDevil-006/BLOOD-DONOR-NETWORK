@@ -18,7 +18,7 @@ async function bootstrap() {
   app.setGlobalPrefix('api/v1');
 
   const port = Number(configService.get<string>('PORT') || 4000);
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
   logger.log(`Blood Donor Network API running on http://localhost:${port}/api/v1`);
 }
 

@@ -26,7 +26,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const loadCaptcha = useCallback(async (retryOnWake = true) => {
+  const loadCaptcha = useCallback(async (retriesLeft = 3) => {
     setCaptchaLoading(true);
     setCaptchaError(null);
     try {
@@ -35,10 +35,10 @@ export default function LoginPage() {
       setCaptchaAnswer('');
     } catch (err) {
       const isWarmup = err instanceof ApiError && (err.status === 502 || err.status === 503);
-      if (retryOnWake && (isWarmup || !(err instanceof ApiError))) {
-        setCaptchaError('Waking up server...');
-        await new Promise((r) => setTimeout(r, 2500));
-        return loadCaptcha(false);
+      if (retriesLeft > 0 && (isWarmup || !(err instanceof ApiError))) {
+        setCaptchaError('Waking up backend server...');
+        await new Promise((r) => setTimeout(r, 4000));
+        return loadCaptcha(retriesLeft - 1);
       }
       setCaptcha(null);
       setCaptchaError(err instanceof ApiError ? err.message : 'Could not load CAPTCHA');
@@ -48,7 +48,7 @@ export default function LoginPage() {
   }, []);
 
   useEffect(() => {
-    loadCaptcha(true);
+    loadCaptcha(3);
   }, [loadCaptcha]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -73,7 +73,7 @@ export default function LoginPage() {
       router.push(tokens.user.role === 'DONOR' ? '/donor' : '/requests');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Verification failed');
-      await loadCaptcha(false);
+      await loadCaptcha(0);
     } finally {
       setSubmitting(false);
     }
@@ -144,7 +144,7 @@ export default function LoginPage() {
               <span className="text-xs font-semibold text-slate-700">Security CAPTCHA</span>
               <button
                 type="button"
-                onClick={() => loadCaptcha(false)}
+                onClick={() => loadCaptcha(0)}
                 disabled={captchaLoading}
                 className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
               >
@@ -167,7 +167,7 @@ export default function LoginPage() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => loadCaptcha(false)}
+                  onClick={() => loadCaptcha(0)}
                   className="flex h-14 w-44 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-2 text-center text-xs font-medium text-red-700 hover:bg-red-100"
                 >
                   Tap to Retry
