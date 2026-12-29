@@ -4,6 +4,7 @@ import { Queue } from 'bullmq';
 import { Observable, Subject, filter, map } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
+import { EmailDispatchResult, EmailService } from './email.service';
 import { SmsDispatchResult, SmsService } from './sms.service';
 
 export const NOTIFICATION_QUEUE_NAME = 'blood-request-notifications';
@@ -17,6 +18,7 @@ export interface NotifyDonorsJobPayload {
   urgency: string;
   radiusKm?: number;
   sendSms?: boolean;
+  sendEmail?: boolean;
 }
 
 interface RealtimeEvent {
@@ -38,6 +40,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     private readonly redis: RedisService,
     private readonly configService: ConfigService,
     private readonly smsService: SmsService,
+    private readonly emailService: EmailService,
   ) {}
 
   onModuleInit(): void {
@@ -125,9 +128,41 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
+    if (payload.sendEmail) {
+      await this.sendEmailToUsers(
+        payload.donorIds,
+        `[URGENT ${payload.urgency}] ${payload.bloodGroup} Blood Needed at ${payload.hospitalName}`,
+        `${payload.bloodGroup} blood is urgently needed at ${payload.hospitalName}, ${payload.city}${areaText}. Open Blood Donor Network to accept or decline this request.`,
+      );
+    }
+
     this.logger.log(
       `Dispatched ${payload.donorIds.length} donor notification(s) for request ${payload.requestId}`,
     );
+  }
+
+  async sendEmailToUsers(
+    userIds: string[],
+    subject: string,
+    message: string,
+  ): Promise<EmailDispatchResult> {
+    if (userIds.length === 0) {
+      return {
+        provider: this.emailService.getActiveProvider(),
+        sentCount: 0,
+        failedCount: 0,
+        subject,
+      };
+    }
+
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: userIds }, deletedAt: null },
+      select: { email: true },
+    });
+    const emails = users
+      .map((u) => u.email)
+      .filter((e): e is string => Boolean(e && e.trim().length > 0));
+    return this.emailService.sendBulkEmail(emails, subject, message);
   }
 
   async sendPhoneSmsToDonors(donorIds: string[], message: string): Promise<SmsDispatchResult> {

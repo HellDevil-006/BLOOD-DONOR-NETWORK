@@ -6,6 +6,8 @@ import {
   expandRadiusSchema,
   ListRequestsQuery,
   listRequestsQuerySchema,
+  NotifyEmailInput,
+  notifyEmailSchema,
   NotifySmsInput,
   notifySmsSchema,
   RespondToRequestInput,
@@ -85,6 +87,16 @@ export class RequestsController {
     @Body(new ZodValidationPipe(notifySmsSchema)) body: NotifySmsInput,
   ) {
     return this.requestsService.sendPhoneSmsAlert(id, user.sub, user.role, body);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/notify-email')
+  notifyEmail(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtUserPayload,
+    @Body(new ZodValidationPipe(notifyEmailSchema)) body: NotifyEmailInput,
+  ) {
+    return this.requestsService.sendEmailAlert(id, user.sub, user.role, body);
   }
 
   @UseGuards(JwtAuthGuard)

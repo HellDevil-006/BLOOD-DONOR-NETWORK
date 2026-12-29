@@ -11,6 +11,7 @@ import {
   CreateBloodRequestInput,
   ESCALATION_RADII_KM,
   ListRequestsQuery,
+  NotifyEmailInput,
   NotifySmsInput,
   RequestDonorMatch,
   RequestStatus,
@@ -77,9 +78,16 @@ export class RequestsService {
     let matchedCount = 0;
     let searchRadiusKm = targetRadius;
     const sendSms = Boolean(input.sendSms);
+    const sendEmail = input.sendEmail ?? true;
     for (const radiusKm of radiiToTry) {
       searchRadiusKm = radiusKm;
-      const newlyNotified = await this.matchAndNotifyDonors(request.id, radiusKm, 30, sendSms);
+      const newlyNotified = await this.matchAndNotifyDonors(
+        request.id,
+        radiusKm,
+        30,
+        sendSms,
+        sendEmail,
+      );
       matchedCount += newlyNotified;
     }
 
@@ -108,6 +116,7 @@ export class RequestsService {
     radiusKm: number,
     batchLimit = 20,
     sendSms = false,
+    sendEmail = true,
   ): Promise<number> {
     const request = await this.prisma.bloodRequest.findUnique({
       where: { id: requestId },
@@ -151,6 +160,7 @@ export class RequestsService {
       urgency: request.urgency,
       radiusKm,
       sendSms,
+      sendEmail,
     });
 
     return matches.length;
@@ -211,6 +221,57 @@ export class RequestsService {
       radiusKm,
       recipientCount: targetDonorIds.length,
       ...smsResult,
+    };
+  }
+
+  async sendEmailAlert(
+    requestId: string,
+    userId: string,
+    role: UserRole,
+    input: NotifyEmailInput,
+  ) {
+    const request = await this.prisma.bloodRequest.findUnique({
+      where: { id: requestId },
+      include: { responses: { select: { donorId: true, status: true } } },
+    });
+    if (!request) {
+      throw new NotFoundException('Blood request not found');
+    }
+    if (request.requesterId !== userId && role !== 'ADMIN') {
+      throw new ForbiddenException('Only the requester or an admin can send email alerts');
+    }
+    if (request.status !== 'OPEN') {
+      throw new BadRequestException('Cannot send emergency email for a closed blood request');
+    }
+
+    const radiusKm = input.radiusKm ?? 30;
+    await this.matchAndNotifyDonors(requestId, radiusKm, 30, false, false);
+
+    const refreshed = await this.prisma.bloodRequest.findUnique({
+      where: { id: requestId },
+      include: { responses: { select: { donorId: true, status: true } } },
+    });
+
+    const targetDonorIds = (refreshed?.responses || [])
+      .filter((r) => r.status !== 'DECLINED')
+      .map((r) => r.donorId);
+
+    const bloodGroup = fromPrismaBloodGroup(request.bloodGroup);
+    const subject = `[URGENT ${request.urgency}] ${bloodGroup} Blood Needed at ${request.hospitalName}`;
+    const defaultMsg = `${bloodGroup} blood (${request.units} unit(s)) is urgently needed at ${request.hospitalName}, ${request.address}, ${request.city} (within ${radiusKm} km). Open Blood Donor Network to accept & help!`;
+    const message = input.customMessage?.trim() || defaultMsg;
+
+    const emailResult = await this.notificationsService.sendEmailToUsers(
+      targetDonorIds,
+      subject,
+      message,
+    );
+
+    return {
+      requestId,
+      radiusKm,
+      recipientCount: targetDonorIds.length,
+      ...emailResult,
     };
   }
 
@@ -347,12 +408,18 @@ export class RequestsService {
     });
 
     if (input.status === 'ACCEPTED') {
+      const bloodGroup = fromPrismaBloodGroup(request.bloodGroup);
       await this.notificationsService.createUserNotification(
         request.requesterId,
         'DONOR_ACCEPTED',
         'A Donor Accepted Your Request!',
-        `A compatible donor accepted your ${fromPrismaBloodGroup(request.bloodGroup)} blood request for ${request.hospitalName}. Open the request to view their contact number.`,
+        `A compatible donor accepted your ${bloodGroup} blood request for ${request.hospitalName}. Open the request to view their contact number.`,
         { requestId: request.id },
+      );
+      await this.notificationsService.sendEmailToUsers(
+        [request.requesterId],
+        `[BloodNetwork] Donor Accepted Your ${bloodGroup} Blood Request`,
+        `Good news! A compatible donor has accepted your ${bloodGroup} blood request at ${request.hospitalName}. Open Blood Donor Network to view their phone number and coordinate.`,
       );
     }
 

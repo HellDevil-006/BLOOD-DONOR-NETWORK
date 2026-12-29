@@ -33,6 +33,7 @@ export const createBloodRequestSchema = z.object({
     .default(DEFAULT_SEARCH_RADIUS_KM)
     .optional(),
   sendSms: z.boolean().default(false).optional(),
+  sendEmail: z.boolean().default(true).optional(),
   notes: z.string().trim().max(500).optional(),
 });
 
@@ -43,6 +44,11 @@ export const expandRadiusSchema = z.object({
 export const notifySmsSchema = z.object({
   radiusKm: z.coerce.number().min(MIN_SEARCH_RADIUS_KM).max(MAX_SEARCH_RADIUS_KM).default(30).optional(),
   customMessage: z.string().trim().max(240).optional(),
+});
+
+export const notifyEmailSchema = z.object({
+  radiusKm: z.coerce.number().min(MIN_SEARCH_RADIUS_KM).max(MAX_SEARCH_RADIUS_KM).default(30).optional(),
+  customMessage: z.string().trim().max(400).optional(),
 });
 
 export const respondToRequestSchema = z.object({
@@ -64,6 +70,7 @@ export const listRequestsQuerySchema = z.object({
 export type CreateBloodRequestInput = z.infer<typeof createBloodRequestSchema>;
 export type ExpandRadiusInput = z.infer<typeof expandRadiusSchema>;
 export type NotifySmsInput = z.infer<typeof notifySmsSchema>;
+export type NotifyEmailInput = z.infer<typeof notifyEmailSchema>;
 export type RespondToRequestInput = z.infer<typeof respondToRequestSchema>;
 export type UpdateRequestStatusInput = z.infer<typeof updateRequestStatusSchema>;
 export type ListRequestsQuery = z.infer<typeof listRequestsQuerySchema>;

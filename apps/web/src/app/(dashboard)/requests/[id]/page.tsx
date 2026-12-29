@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BloodRequestSummary, RequestDonorMatch } from '@blood-donor/shared';
-import { MessageSquare, PhoneCall, Send } from 'lucide-react';
+import { Mail, MessageSquare, PhoneCall, Send } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
@@ -85,6 +85,33 @@ export default function RequestDetailPage() {
         setSmsStatusBanner(
           `Live Phone SMS sent to ${res.sentCount} donor(s) via ${res.provider}!`,
         );
+      }
+    },
+  });
+
+  const notifyEmailMutation = useMutation({
+    mutationFn: (radiusKm: number) =>
+      apiFetch<{
+        recipientCount: number;
+        provider: string;
+        sentCount: number;
+        failedCount: number;
+      }>(`/requests/${params.id}/notify-email`, {
+        method: 'POST',
+        body: JSON.stringify({ radiusKm }),
+      }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['request-detail', params.id] });
+      if (res.sentCount === 0) {
+        setSmsStatusBanner(
+          'No matched donors in 30 km have an email address saved yet (donors can add email in Donor Dashboard).',
+        );
+      } else if (res.provider === 'SIMULATED') {
+        setSmsStatusBanner(
+          `Free Email alert prepared for ${res.sentCount} donor(s) (Dev/Log mode — add RESEND_API_KEY, BREVO_API_KEY, or Gmail SMTP_USER/SMTP_PASS on Render for live delivery).`,
+        );
+      } else {
+        setSmsStatusBanner(`Email alerts sent to ${res.sentCount} donor(s) via ${res.provider}!`);
       }
     },
   });
@@ -181,6 +208,14 @@ export default function RequestDetailPage() {
               >
                 <Send className="h-3.5 w-3.5" />
                 {notifySmsMutation.isPending ? 'Sending SMS...' : 'Send Phone SMS Alert'}
+              </button>
+              <button
+                onClick={() => notifyEmailMutation.mutate(30)}
+                disabled={notifyEmailMutation.isPending}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                {notifyEmailMutation.isPending ? 'Sending Email...' : 'Send Email Alert'}
               </button>
               <button
                 onClick={() => expandMutation.mutate(30)}

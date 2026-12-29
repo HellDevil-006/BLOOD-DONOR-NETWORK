@@ -15,6 +15,7 @@ import {
   CaptchaChallengeResponse,
   CaptchaLoginInput,
   normalizePhone,
+  UpdateAccountInput,
   UserRole,
 } from '@blood-donor/shared';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -135,6 +136,8 @@ export class AuthService {
       throw new ForbiddenException('This account has been deleted');
     }
 
+    const normalizedEmail = input.email?.trim() ? input.email.trim().toLowerCase() : null;
+
     if (!user) {
       if (!input.consentGiven) {
         throw new BadRequestException('Consent is required to create an account');
@@ -143,14 +146,18 @@ export class AuthService {
         data: {
           phone,
           name: input.name?.trim() || `User ${phone.slice(-4)}`,
+          ...(normalizedEmail ? { email: normalizedEmail } : {}),
           role: input.role || 'DONOR',
           consentGivenAt: new Date(),
         },
       });
-    } else if (input.name && input.name.trim().length >= 2) {
+    } else if ((input.name && input.name.trim().length >= 2) || normalizedEmail) {
       user = await this.prisma.user.update({
         where: { id: user.id },
-        data: { name: input.name.trim() },
+        data: {
+          ...(input.name && input.name.trim().length >= 2 ? { name: input.name.trim() } : {}),
+          ...(normalizedEmail ? { email: normalizedEmail } : {}),
+        },
       });
     }
 
@@ -207,6 +214,37 @@ export class AuthService {
       email: user.email,
       role: user.role as UserRole,
       isVerified: user.isVerified,
+    };
+  }
+
+  async updateMe(userId: string, input: UpdateAccountInput): Promise<AuthUser> {
+    const existing = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!existing || existing.deletedAt) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const emailValue =
+      input.email === undefined
+        ? undefined
+        : input.email === null || input.email === ''
+          ? null
+          : input.email.trim().toLowerCase();
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(input.name ? { name: input.name.trim() } : {}),
+        ...(emailValue !== undefined ? { email: emailValue } : {}),
+      },
+    });
+
+    return {
+      id: updated.id,
+      name: updated.name,
+      phone: updated.phone,
+      email: updated.email,
+      role: updated.role as UserRole,
+      isVerified: updated.isVerified,
     };
   }
 

@@ -17,6 +17,7 @@ export default function LoginPage() {
 
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [role, setRole] = useState<(typeof REGISTERABLE_ROLES)[number]>('DONOR');
   const [consentGiven, setConsentGiven] = useState(true);
   const [captcha, setCaptcha] = useState<CaptchaChallengeResponse | null>(null);
@@ -65,6 +66,7 @@ export default function LoginPage() {
           captchaId: captcha.captchaId,
           captchaAnswer,
           ...(name.trim() ? { name: name.trim() } : {}),
+          ...(email.trim() ? { email: email.trim() } : {}),
           role,
           consentGiven,
         }),
@@ -129,6 +131,19 @@ export default function LoginPage() {
               placeholder="Aarav Kumar"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-red-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700">
+              Email <span className="text-xs text-slate-400">(optional, for free emergency alerts)</span>
+            </label>
+            <input
+              type="email"
+              placeholder="you@gmail.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-red-500 focus:outline-none"
             />
           </div>

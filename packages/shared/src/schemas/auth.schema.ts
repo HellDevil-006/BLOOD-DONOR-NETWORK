@@ -29,8 +29,14 @@ export const captchaLoginSchema = z.object({
   captchaId: z.string().min(1, 'CAPTCHA challenge is required'),
   captchaAnswer: z.string().trim().min(1, 'Please enter the CAPTCHA characters').max(12),
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80).optional(),
+  email: z.string().trim().email('Enter a valid email address').optional().or(z.literal('')),
   role: z.enum(REGISTERABLE_ROLES).optional(),
   consentGiven: z.boolean().optional(),
+});
+
+export const updateAccountSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80).optional(),
+  email: z.string().trim().email('Enter a valid email address').nullable().optional().or(z.literal('')),
 });
 
 export const refreshTokenSchema = z.object({
@@ -44,4 +50,5 @@ export interface CaptchaChallengeResponse {
 }
 
 export type CaptchaLoginInput = z.infer<typeof captchaLoginSchema>;
+export type UpdateAccountInput = z.infer<typeof updateAccountSchema>;
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;

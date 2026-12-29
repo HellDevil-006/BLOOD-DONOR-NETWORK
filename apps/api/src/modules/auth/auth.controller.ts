@@ -1,9 +1,11 @@
-import { Body, Controller, Delete, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Patch, Post, UseGuards } from '@nestjs/common';
 import {
   CaptchaLoginInput,
   captchaLoginSchema,
   RefreshTokenInput,
   refreshTokenSchema,
+  UpdateAccountInput,
+  updateAccountSchema,
 } from '@blood-donor/shared';
 import { CurrentUser, JwtUserPayload } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -33,6 +35,15 @@ export class AuthController {
   @Get('me')
   getMe(@CurrentUser() user: JwtUserPayload) {
     return this.authService.getMe(user.sub);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('me')
+  updateMe(
+    @CurrentUser() user: JwtUserPayload,
+    @Body(new ZodValidationPipe(updateAccountSchema)) body: UpdateAccountInput,
+  ) {
+    return this.authService.updateMe(user.sub, body);
   }
 
   @UseGuards(JwtAuthGuard)

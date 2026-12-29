@@ -11,7 +11,7 @@ import {
   ResponseStatus,
   upsertDonorProfileSchema,
 } from '@blood-donor/shared';
-import { CheckCircle2, Clock, LocateFixed, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Clock, LocateFixed, Mail, ShieldAlert } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
@@ -37,6 +37,28 @@ export default function DonorDashboardPage() {
   const [longitude, setLongitude] = useState<string>('77.2090');
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [alertEmail, setAlertEmail] = useState<string>('');
+  const [emailSavedMsg, setEmailSavedMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user?.email) {
+      setAlertEmail(user.email);
+    }
+  }, [user?.email]);
+
+  const emailMutation = useMutation({
+    mutationFn: () =>
+      apiFetch('/auth/me', {
+        method: 'PATCH',
+        body: JSON.stringify({ email: alertEmail.trim() || null }),
+      }),
+    onSuccess: () => {
+      setEmailSavedMsg('Email alert address saved!');
+    },
+    onError: (err) => {
+      setEmailSavedMsg(err instanceof ApiError ? err.message : 'Could not update email');
+    },
+  });
 
   const profileQuery = useQuery({
     queryKey: ['donor-profile'],
@@ -174,6 +196,40 @@ export default function DonorDashboardPage() {
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
         {/* Profile Form */}
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="mb-6 rounded-xl border border-sky-100 bg-sky-50/70 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+              <Mail className="h-4 w-4 text-sky-600" /> Free Email Emergency Alerts
+            </div>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Add your email to receive instant emergency requests near you for free.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                emailMutation.mutate();
+              }}
+              className="mt-2.5 flex gap-2"
+            >
+              <input
+                type="email"
+                placeholder="yourname@gmail.com"
+                value={alertEmail}
+                onChange={(e) => setAlertEmail(e.target.value)}
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+              />
+              <button
+                type="submit"
+                disabled={emailMutation.isPending}
+                className="rounded-lg bg-sky-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-sky-700"
+              >
+                {emailMutation.isPending ? 'Saving...' : 'Save Email'}
+              </button>
+            </form>
+            {emailSavedMsg && (
+              <p className="mt-1.5 text-xs font-medium text-sky-800">{emailSavedMsg}</p>
+            )}
+          </div>
+
           <h2 className="text-lg font-semibold text-slate-900">Donor Profile & Availability</h2>
           <p className="mt-1 text-xs text-slate-500">
             Your exact coordinates are never shown publicly — only approximate distance.

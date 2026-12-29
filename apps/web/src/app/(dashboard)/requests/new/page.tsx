@@ -41,6 +41,7 @@ export default function NewRequestPage() {
       city: 'New Delhi',
       radiusKm: DEFAULT_SEARCH_RADIUS_KM,
       sendSms: true,
+      sendEmail: true,
     },
   });
 
@@ -250,6 +251,18 @@ export default function NewRequestPage() {
               <strong className="text-red-700">Send SMS to Donors&apos; Phones Immediately:</strong>{' '}
               Dispatches an emergency phone SMS alert to matched donors within your selected area
               range.
+            </span>
+          </label>
+
+          <label className="flex items-start gap-2.5 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs text-slate-700">
+            <input
+              type="checkbox"
+              {...register('sendEmail')}
+              className="mt-0.5 h-4 w-4 accent-sky-600"
+            />
+            <span>
+              <strong className="text-sky-800">Send Free Email Alert to Nearby Donors:</strong>{' '}
+              Emails compatible donors within your selected range who added an email address.
             </span>
           </label>
 

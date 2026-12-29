@@ -23,6 +23,7 @@ describe('RequestsService', () => {
     dispatchDonorAlerts: jest.fn(),
     createUserNotification: jest.fn(),
     sendPhoneSmsToDonors: jest.fn(),
+    sendEmailToUsers: jest.fn(),
   } as any;
 
   let service: RequestsService;
