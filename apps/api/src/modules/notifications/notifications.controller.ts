@@ -24,6 +24,11 @@ export class NotificationsController {
     private readonly configService: ConfigService,
   ) {}
 
+  @Get('channels')
+  channels() {
+    return this.notificationsService.getChannelStatus();
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get()
   list(@CurrentUser() user: JwtUserPayload) {

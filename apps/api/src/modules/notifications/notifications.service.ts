@@ -217,4 +217,15 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       data: { isRead: true },
     });
   }
+
+  getChannelStatus() {
+    const emailProvider = this.emailService.getActiveProvider();
+    const smsProvider = this.smsService.getActiveProvider();
+    return {
+      emailProvider,
+      emailLive: emailProvider !== 'SIMULATED',
+      smsProvider,
+      smsLive: smsProvider !== 'SIMULATED',
+    };
+  }
 }
