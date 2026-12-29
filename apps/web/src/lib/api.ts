@@ -1,6 +1,6 @@
 import type { AuthTokens } from '@blood-donor/shared';
 
-function getApiBase(): string {
+export function getApiBase(): string {
   if (process.env.NEXT_PUBLIC_API_URL) {
     return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, '');
   }

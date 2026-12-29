@@ -142,7 +142,14 @@ export default function DonorDashboardPage() {
           <h1 className="text-2xl font-bold text-slate-900">Donor Dashboard</h1>
           <p className="text-sm text-slate-600">Welcome, {user.name}</p>
         </div>
-        {eligibility && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/donations"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100"
+          >
+            History, Badges & Certificates
+          </Link>
+          {eligibility && (
           <div
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium ${
               eligibility.isEligible
@@ -161,6 +168,7 @@ export default function DonorDashboardPage() {
             )}
           </div>
         )}
+        </div>
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">

@@ -5,6 +5,7 @@ import {
   checkDonationEligibility,
   calculateDistanceKm,
   normalizePhone,
+  computeDonorBadges,
 } from '../dist/index.js';
 
 test('getCompatibleDonorGroups handles universal donor and recipient correctly', () => {
@@ -44,4 +45,11 @@ test('normalizePhone normalizes Indian mobile numbers to +91 format', () => {
 test('calculateDistanceKm computes distance accurately', () => {
   const dist = calculateDistanceKm(28.6139, 77.209, 28.5355, 77.391);
   assert.ok(dist > 15 && dist < 25, `Expected ~19.8km, got ${dist}`);
+});
+
+test('computeDonorBadges unlocks milestone badges accurately', () => {
+  const badges3 = computeDonorBadges(3);
+  assert.equal(badges3.find((b) => b.id === 'first-drop')?.earned, true);
+  assert.equal(badges3.find((b) => b.id === 'lifesaver-3')?.earned, true);
+  assert.equal(badges3.find((b) => b.id === 'hero-5')?.earned, false);
 });

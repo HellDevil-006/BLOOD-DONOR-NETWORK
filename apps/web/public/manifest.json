@@ -1,0 +1,17 @@
+{
+  "name": "Blood Donor Network",
+  "short_name": "BloodNetwork",
+  "description": "Location-based emergency blood donor, hospital inventory, and camp matching platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#dc2626",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

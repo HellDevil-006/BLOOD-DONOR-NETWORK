@@ -49,8 +49,19 @@ async function proxyRequest(
       cache: 'no-store',
     });
 
-    const responseText = await upstream.text();
     const responseContentType = upstream.headers.get('content-type') || 'application/json';
+    if (responseContentType.includes('text/event-stream') && upstream.body) {
+      return new NextResponse(upstream.body, {
+        status: upstream.status,
+        headers: {
+          'content-type': 'text/event-stream',
+          'cache-control': 'no-cache, no-transform',
+          connection: 'keep-alive',
+        },
+      });
+    }
+
+    const responseText = await upstream.text();
 
     return new NextResponse(responseText, {
       status: upstream.status,

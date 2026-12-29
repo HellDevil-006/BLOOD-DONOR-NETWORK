@@ -70,7 +70,15 @@ export default function LoginPage() {
         }),
       });
       setSession(tokens);
-      router.push(tokens.user.role === 'DONOR' ? '/donor' : '/requests');
+      const nextRoute =
+        tokens.user.role === 'ADMIN'
+          ? '/admin'
+          : tokens.user.role === 'HOSPITAL'
+            ? '/inventory'
+            : tokens.user.role === 'DONOR'
+              ? '/donor'
+              : '/requests';
+      router.push(nextRoute);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Verification failed');
       await loadCaptcha(0);

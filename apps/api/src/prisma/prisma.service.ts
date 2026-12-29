@@ -25,8 +25,13 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     Object.defineProperties(this, {
       user: { get: () => this.inMemoryStore!.user },
       donorProfile: { get: () => this.inMemoryStore!.donorProfile },
+      hospital: { get: () => this.inMemoryStore!.hospital },
+      bloodInventory: { get: () => this.inMemoryStore!.bloodInventory },
       bloodRequest: { get: () => this.inMemoryStore!.bloodRequest },
       requestResponse: { get: () => this.inMemoryStore!.requestResponse },
+      donation: { get: () => this.inMemoryStore!.donation },
+      camp: { get: () => this.inMemoryStore!.camp },
+      campRegistration: { get: () => this.inMemoryStore!.campRegistration },
       notification: { get: () => this.inMemoryStore!.notification },
     });
   }

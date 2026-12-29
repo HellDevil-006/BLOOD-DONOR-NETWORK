@@ -1,6 +1,7 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, MessageEvent, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
+import { Observable, Subject, filter, map } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 
@@ -15,10 +16,19 @@ export interface NotifyDonorsJobPayload {
   urgency: string;
 }
 
+interface RealtimeEvent {
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  metadata?: Record<string, string>;
+}
+
 @Injectable()
 export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(NotificationsService.name);
   private queue: Queue<NotifyDonorsJobPayload> | null = null;
+  private readonly events$ = new Subject<RealtimeEvent>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -40,9 +50,25 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    this.events$.complete();
     if (this.queue) {
       await this.queue.close().catch(() => undefined);
     }
+  }
+
+  streamForUser(userId: string): Observable<MessageEvent> {
+    return this.events$.asObservable().pipe(
+      filter((ev) => ev.userId === userId),
+      map((ev) => ({
+        data: {
+          type: ev.type,
+          title: ev.title,
+          message: ev.message,
+          metadata: ev.metadata ?? null,
+          timestamp: new Date().toISOString(),
+        },
+      })),
+    );
   }
 
   async dispatchDonorAlerts(payload: NotifyDonorsJobPayload): Promise<void> {
@@ -63,15 +89,29 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   async persistInAppNotifications(payload: NotifyDonorsJobPayload): Promise<void> {
     if (payload.donorIds.length === 0) return;
 
+    const title = `${payload.urgency} Blood Request: ${payload.bloodGroup}`;
+    const message = `${payload.bloodGroup} blood needed at ${payload.hospitalName}, ${payload.city}. Open your dashboard to respond.`;
+    const metadata = { requestId: payload.requestId };
+
     await this.prisma.notification.createMany({
       data: payload.donorIds.map((donorId) => ({
         userId: donorId,
         type: 'BLOOD_REQUEST_MATCH',
-        title: `${payload.urgency} Blood Request: ${payload.bloodGroup}`,
-        message: `${payload.bloodGroup} blood needed at ${payload.hospitalName}, ${payload.city}. Open your dashboard to respond.`,
-        metadata: { requestId: payload.requestId },
+        title,
+        message,
+        metadata,
       })),
     });
+
+    for (const donorId of payload.donorIds) {
+      this.events$.next({
+        userId: donorId,
+        type: 'BLOOD_REQUEST_MATCH',
+        title,
+        message,
+        metadata,
+      });
+    }
 
     this.logger.log(
       `Dispatched ${payload.donorIds.length} donor notification(s) for request ${payload.requestId}`,
@@ -88,6 +128,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     await this.prisma.notification.create({
       data: { userId, type, title, message, metadata },
     });
+    this.events$.next({ userId, type, title, message, metadata });
   }
 
   async listForUser(userId: string) {
@@ -101,6 +142,13 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   async markAsRead(userId: string, notificationId: string) {
     return this.prisma.notification.updateMany({
       where: { id: notificationId, userId },
+      data: { isRead: true },
+    });
+  }
+
+  async markAllAsRead(userId: string) {
+    return this.prisma.notification.updateMany({
+      where: { userId, isRead: false },
       data: { isRead: true },
     });
   }

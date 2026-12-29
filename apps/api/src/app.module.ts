@@ -6,6 +6,10 @@ import { AuthModule } from './modules/auth/auth.module';
 import { DonorsModule } from './modules/donors/donors.module';
 import { RequestsModule } from './modules/requests/requests.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { InventoryModule } from './modules/inventory/inventory.module';
+import { CampsModule } from './modules/camps/camps.module';
+import { DonationsModule } from './modules/donations/donations.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -20,6 +24,10 @@ import { HealthModule } from './modules/health/health.module';
     DonorsModule,
     RequestsModule,
     NotificationsModule,
+    InventoryModule,
+    CampsModule,
+    DonationsModule,
+    AdminModule,
     HealthModule,
   ],
 })

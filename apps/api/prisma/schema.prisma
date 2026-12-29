@@ -66,13 +66,14 @@ model User {
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  donorProfile     DonorProfile?
-  hospitals        Hospital[]
-  bloodRequests    BloodRequest[]    @relation("RequesterRequests")
-  requestResponses RequestResponse[] @relation("DonorResponses")
-  donations        Donation[]        @relation("DonorDonations")
-  camps            Camp[]
-  notifications    Notification[]
+  donorProfile      DonorProfile?
+  hospitals         Hospital[]
+  bloodRequests     BloodRequest[]     @relation("RequesterRequests")
+  requestResponses  RequestResponse[]  @relation("DonorResponses")
+  donations         Donation[]         @relation("DonorDonations")
+  camps             Camp[]
+  campRegistrations CampRegistration[]
+  notifications     Notification[]
 
   @@map("users")
 }
@@ -206,9 +207,23 @@ model Camp {
   description  String?
   createdAt    DateTime @default(now()) @map("created_at")
 
-  organizer User @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  organizer     User               @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  registrations CampRegistration[]
 
   @@map("camps")
+}
+
+model CampRegistration {
+  id        String   @id @default(uuid())
+  campId    String   @map("camp_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  camp Camp @relation(fields: [campId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([campId, userId])
+  @@map("camp_registrations")
 }
 
 model Notification {
