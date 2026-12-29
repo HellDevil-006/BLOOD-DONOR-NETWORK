@@ -64,15 +64,35 @@ export class RequestsService {
       WHERE id = ${request.id}
     `;
 
-    // Match compatible nearby donors (auto-expand through escalation radii if initial batch is small)
+    // Match compatible nearby donors across 15–30 km (or up to requested radius)
+    const targetRadius = Math.max(input.radiusKm ?? 30, 15);
+    const radiiToTry = Array.from(
+      new Set([
+        ...(ESCALATION_RADII_KM.filter((r) => r <= targetRadius) as number[]),
+        targetRadius,
+      ]),
+    ).sort((a, b) => a - b);
+
     let matchedCount = 0;
-    let searchRadiusKm = ESCALATION_RADII_KM[0] as number;
-    for (const radiusKm of ESCALATION_RADII_KM) {
+    let searchRadiusKm = targetRadius;
+    for (const radiusKm of radiiToTry) {
       searchRadiusKm = radiusKm;
-      const newlyNotified = await this.matchAndNotifyDonors(request.id, radiusKm, 20);
+      const newlyNotified = await this.matchAndNotifyDonors(request.id, radiusKm, 30);
       matchedCount += newlyNotified;
-      if (matchedCount >= 5) break;
     }
+
+    // Also notify the requester with a broadcast confirmation
+    await this.notificationsService.createUserNotification(
+      requesterId,
+      'REQUEST_BROADCAST',
+      matchedCount > 0
+        ? `Alert Sent to ${matchedCount} Nearby Donor(s)`
+        : 'Blood Request Published',
+      matchedCount > 0
+        ? `Notified ${matchedCount} compatible donor(s) within ${searchRadiusKm} km of ${request.hospitalName}.`
+        : `No donors found within ${searchRadiusKm} km yet. You can expand the alert radius up to 50 km anytime.`,
+      { requestId: request.id },
+    );
 
     return {
       request: this.mapSummary(request, matchedCount, 0),
@@ -122,9 +142,22 @@ export class RequestsService {
       hospitalName: request.hospitalName,
       city: request.city,
       urgency: request.urgency,
+      radiusKm,
     });
 
     return matches.length;
+  }
+
+  async expandAndNotify(requestId: string, userId: string, role: UserRole, radiusKm: number) {
+    const request = await this.prisma.bloodRequest.findUnique({ where: { id: requestId } });
+    if (!request) {
+      throw new NotFoundException('Blood request not found');
+    }
+    if (request.requesterId !== userId && role !== 'ADMIN') {
+      throw new ForbiddenException('Only the requester or an admin can expand this alert');
+    }
+    const newlyNotified = await this.matchAndNotifyDonors(requestId, radiusKm, 30);
+    return { requestId, radiusKm, newlyNotified };
   }
 
   async listRequests(query: ListRequestsQuery, currentUserId?: string): Promise<BloodRequestSummary[]> {

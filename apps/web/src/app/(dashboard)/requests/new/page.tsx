@@ -6,9 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  AREA_RADIUS_OPTIONS_KM,
   BLOOD_GROUPS,
   CreateBloodRequestInput,
   createBloodRequestSchema,
+  DEFAULT_SEARCH_RADIUS_KM,
   URGENCY_LEVELS,
 } from '@blood-donor/shared';
 import { LocateFixed } from 'lucide-react';
@@ -37,6 +39,7 @@ export default function NewRequestPage() {
       latitude: 28.6139,
       longitude: 77.209,
       city: 'New Delhi',
+      radiusKm: DEFAULT_SEARCH_RADIUS_KM,
     },
   });
 
@@ -219,6 +222,22 @@ export default function NewRequestPage() {
           >
             <LocateFixed className="h-3.5 w-3.5" /> Use current hospital GPS coordinates
           </button>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700">
+              Notification Area Range (15 km – 30+ km)
+            </label>
+            <select
+              {...register('radiusKm')}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            >
+              {AREA_RADIUS_OPTIONS_KM.map((km) => (
+                <option key={km} value={km}>
+                  Notify compatible donors within {km} km
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div>
             <label className="block text-sm font-medium text-slate-700">

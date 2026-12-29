@@ -331,6 +331,18 @@ export class InMemoryStore {
       donatedAt: new Date(Date.now() - 120 * 24 * 3600 * 1000),
       units: 1,
     });
+
+    this.notifications.push({
+      id: 'n1111111-1111-4111-8111-111111111111',
+      userId: demoUsers[0].id,
+      type: 'BLOOD_REQUEST_MATCH',
+      title: 'CRITICAL Blood Request: O+',
+      message:
+        'O+ blood needed at AIIMS Trauma Centre, New Delhi (within 30 km area). Open your dashboard to respond.',
+      isRead: false,
+      metadata: { requestId: 'r1111111-1111-4111-8111-111111111111' },
+      createdAt: now,
+    });
   }
 
   readonly user = {

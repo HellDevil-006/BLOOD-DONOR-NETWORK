@@ -2,6 +2,8 @@ import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@ne
 import {
   CreateBloodRequestInput,
   createBloodRequestSchema,
+  ExpandRadiusInput,
+  expandRadiusSchema,
   ListRequestsQuery,
   listRequestsQuerySchema,
   RespondToRequestInput,
@@ -61,6 +63,16 @@ export class RequestsController {
     @Body(new ZodValidationPipe(updateRequestStatusSchema)) body: UpdateRequestStatusInput,
   ) {
     return this.requestsService.updateStatus(id, user.sub, user.role, body);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/expand')
+  expandRadius(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtUserPayload,
+    @Body(new ZodValidationPipe(expandRadiusSchema)) body: ExpandRadiusInput,
+  ) {
+    return this.requestsService.expandAndNotify(id, user.sub, user.role, body.radiusKm);
   }
 
   @UseGuards(JwtAuthGuard)

@@ -3,7 +3,13 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
-import { BLOOD_GROUPS, BloodGroup, NearbyDonorSummary } from '@blood-donor/shared';
+import {
+  AREA_RADIUS_OPTIONS_KM,
+  BLOOD_GROUPS,
+  BloodGroup,
+  DEFAULT_SEARCH_RADIUS_KM,
+  NearbyDonorSummary,
+} from '@blood-donor/shared';
 import { LocateFixed, Search } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
@@ -13,7 +19,7 @@ export default function FindDonorsPage() {
   const [bloodGroup, setBloodGroup] = useState<BloodGroup>('O+');
   const [lat, setLat] = useState<number>(28.6139);
   const [lng, setLng] = useState<number>(77.209);
-  const [radius, setRadius] = useState<number>(15);
+  const [radius, setRadius] = useState<number>(DEFAULT_SEARCH_RADIUS_KM);
 
   const donorsQuery = useQuery({
     queryKey: ['nearby-donors', bloodGroup, lat, lng, radius],
@@ -55,18 +61,30 @@ export default function FindDonorsPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-600">Radius (km)</label>
+          <label className="block text-xs font-medium text-slate-600">
+            Area Range: <span className="font-bold text-red-600">{radius} km</span>
+          </label>
           <select
             value={radius}
             onChange={(e) => setRadius(Number(e.target.value))}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           >
-            {[5, 10, 15, 30, 50].map((r) => (
+            {AREA_RADIUS_OPTIONS_KM.map((r) => (
               <option key={r} value={r}>
                 Within {r} km
               </option>
             ))}
           </select>
+          <input
+            type="range"
+            min={15}
+            max={50}
+            step={5}
+            value={radius}
+            onChange={(e) => setRadius(Number(e.target.value))}
+            className="mt-2 w-full accent-red-600"
+            aria-label="Area radius slider"
+          />
         </div>
 
         <div>

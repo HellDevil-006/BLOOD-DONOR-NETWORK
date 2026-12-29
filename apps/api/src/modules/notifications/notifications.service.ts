@@ -14,6 +14,7 @@ export interface NotifyDonorsJobPayload {
   hospitalName: string;
   city: string;
   urgency: string;
+  radiusKm?: number;
 }
 
 interface RealtimeEvent {
@@ -89,8 +90,9 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   async persistInAppNotifications(payload: NotifyDonorsJobPayload): Promise<void> {
     if (payload.donorIds.length === 0) return;
 
+    const areaText = payload.radiusKm ? ` (within ${payload.radiusKm} km area)` : '';
     const title = `${payload.urgency} Blood Request: ${payload.bloodGroup}`;
-    const message = `${payload.bloodGroup} blood needed at ${payload.hospitalName}, ${payload.city}. Open your dashboard to respond.`;
+    const message = `${payload.bloodGroup} blood needed at ${payload.hospitalName}, ${payload.city}${areaText}. Open your dashboard to respond.`;
     const metadata = { requestId: payload.requestId };
 
     await this.prisma.notification.createMany({

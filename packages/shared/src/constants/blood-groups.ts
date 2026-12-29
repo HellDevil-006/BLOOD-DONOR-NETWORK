@@ -31,6 +31,8 @@ export function getCompatibleDonorGroups(recipientGroup: BloodGroup): readonly B
 }
 
 export const DONATION_ELIGIBILITY_DAYS = 90;
-export const DEFAULT_SEARCH_RADIUS_KM = 10;
+export const MIN_SEARCH_RADIUS_KM = 15;
+export const DEFAULT_SEARCH_RADIUS_KM = 30;
 export const MAX_SEARCH_RADIUS_KM = 100;
-export const ESCALATION_RADII_KM = [5, 15, 30, 50] as const;
+export const AREA_RADIUS_OPTIONS_KM = [15, 20, 25, 30, 50] as const;
+export const ESCALATION_RADII_KM = [15, 30, 50, 75] as const;

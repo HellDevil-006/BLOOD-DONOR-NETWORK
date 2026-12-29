@@ -15,7 +15,7 @@ interface DonorMapProps {
 export default function DonorMap({
   centerLat,
   centerLng,
-  radiusKm = 10,
+  radiusKm = 30,
   centerLabel = 'Search Center',
   donors = [],
 }: DonorMapProps) {
@@ -33,7 +33,7 @@ export default function DonorMap({
     }
 
     const map = mapRef.current;
-    map.setView([centerLat, centerLng], radiusKm > 25 ? 10 : 12);
+    map.setView([centerLat, centerLng], radiusKm >= 30 ? 9 : radiusKm >= 15 ? 10 : 12);
 
     // Clear existing non-tile layers before redrawing
     map.eachLayer((layer) => {

@@ -48,6 +48,17 @@ export default function RequestDetailPage() {
     },
   });
 
+  const expandMutation = useMutation({
+    mutationFn: (radiusKm: number) =>
+      apiFetch<{ newlyNotified: number; radiusKm: number }>(`/requests/${params.id}/expand`, {
+        method: 'POST',
+        body: JSON.stringify({ radiusKm }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['request-detail', params.id] });
+    },
+  });
+
   if (authLoading) {
     return <div className="mx-auto max-w-5xl px-4 py-12 text-sm text-slate-500">Loading...</div>;
   }
@@ -115,6 +126,13 @@ export default function RequestDetailPage() {
           {isOwner && req.status === 'OPEN' && (
             <>
               <button
+                onClick={() => expandMutation.mutate(30)}
+                disabled={expandMutation.isPending}
+                className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+              >
+                {expandMutation.isPending ? 'Notifying...' : 'Notify 30 km Area'}
+              </button>
+              <button
                 onClick={() => statusMutation.mutate('FULFILLED')}
                 disabled={statusMutation.isPending}
                 className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
@@ -162,7 +180,7 @@ export default function RequestDetailPage() {
           <DonorMap
             centerLat={req.latitude}
             centerLng={req.longitude}
-            radiusKm={15}
+            radiusKm={30}
             centerLabel={req.hospitalName}
           />
         </div>

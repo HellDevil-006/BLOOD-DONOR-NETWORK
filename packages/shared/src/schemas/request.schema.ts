@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { BLOOD_GROUPS } from '../constants/blood-groups';
+import {
+  BLOOD_GROUPS,
+  DEFAULT_SEARCH_RADIUS_KM,
+  MAX_SEARCH_RADIUS_KM,
+  MIN_SEARCH_RADIUS_KM,
+} from '../constants/blood-groups';
 
 export const URGENCY_LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
 export type UrgencyLevel = (typeof URGENCY_LEVELS)[number];
@@ -21,7 +26,17 @@ export const createBloodRequestSchema = z.object({
   longitude: z.coerce.number().min(-180).max(180),
   city: z.string().trim().min(2).max(80),
   address: z.string().trim().min(5, 'Address is required').max(250),
+  radiusKm: z.coerce
+    .number()
+    .min(MIN_SEARCH_RADIUS_KM)
+    .max(MAX_SEARCH_RADIUS_KM)
+    .default(DEFAULT_SEARCH_RADIUS_KM)
+    .optional(),
   notes: z.string().trim().max(500).optional(),
+});
+
+export const expandRadiusSchema = z.object({
+  radiusKm: z.coerce.number().min(MIN_SEARCH_RADIUS_KM).max(MAX_SEARCH_RADIUS_KM).default(30),
 });
 
 export const respondToRequestSchema = z.object({
@@ -41,6 +56,7 @@ export const listRequestsQuerySchema = z.object({
 });
 
 export type CreateBloodRequestInput = z.infer<typeof createBloodRequestSchema>;
+export type ExpandRadiusInput = z.infer<typeof expandRadiusSchema>;
 export type RespondToRequestInput = z.infer<typeof respondToRequestSchema>;
 export type UpdateRequestStatusInput = z.infer<typeof updateRequestStatusSchema>;
 export type ListRequestsQuery = z.infer<typeof listRequestsQuerySchema>;
