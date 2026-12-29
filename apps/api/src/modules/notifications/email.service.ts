@@ -19,7 +19,13 @@ export class EmailService {
 
   getActiveProvider(): EmailProviderName {
     if (this.configService.get<string>('RESEND_API_KEY')) return 'RESEND';
-    if (this.configService.get<string>('BREVO_API_KEY')) return 'BREVO';
+    const brevoKey = this.configService.get<string>('BREVO_API_KEY');
+    if (brevoKey && !brevoKey.startsWith('xsmtpsib-')) return 'BREVO';
+    if (brevoKey?.startsWith('xsmtpsib-')) {
+      this.logger.warn(
+        'BREVO_API_KEY starts with xsmtpsib- (which is an SMTP password, not an API key). Set SMTP_HOST=smtp-relay.brevo.com, SMTP_PORT=587, SMTP_USER=<Brevo SMTP Login>, and SMTP_PASS=xsmtpsib-... instead.',
+      );
+    }
     if (
       this.configService.get<string>('SMTP_USER') &&
       this.configService.get<string>('SMTP_PASS')
