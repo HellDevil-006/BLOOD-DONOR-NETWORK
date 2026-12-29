@@ -4,6 +4,7 @@ import { Queue } from 'bullmq';
 import { Observable, Subject, filter, map } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
+import { SmsDispatchResult, SmsService } from './sms.service';
 
 export const NOTIFICATION_QUEUE_NAME = 'blood-request-notifications';
 
@@ -15,6 +16,7 @@ export interface NotifyDonorsJobPayload {
   city: string;
   urgency: string;
   radiusKm?: number;
+  sendSms?: boolean;
 }
 
 interface RealtimeEvent {
@@ -35,6 +37,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly configService: ConfigService,
+    private readonly smsService: SmsService,
   ) {}
 
   onModuleInit(): void {
@@ -115,9 +118,34 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
+    if (payload.sendSms) {
+      await this.sendPhoneSmsToDonors(
+        payload.donorIds,
+        `[BloodNetwork ${payload.urgency}] ${payload.bloodGroup} blood needed at ${payload.hospitalName}, ${payload.city}${areaText}. Open app to accept & help!`,
+      );
+    }
+
     this.logger.log(
       `Dispatched ${payload.donorIds.length} donor notification(s) for request ${payload.requestId}`,
     );
+  }
+
+  async sendPhoneSmsToDonors(donorIds: string[], message: string): Promise<SmsDispatchResult> {
+    if (donorIds.length === 0) {
+      return {
+        provider: this.smsService.getActiveProvider(),
+        sentCount: 0,
+        failedCount: 0,
+        messagePreview: message,
+      };
+    }
+
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: donorIds }, deletedAt: null },
+      select: { phone: true },
+    });
+    const phones = users.map((u) => u.phone).filter(Boolean);
+    return this.smsService.sendBulkSms(phones, message);
   }
 
   async createUserNotification(

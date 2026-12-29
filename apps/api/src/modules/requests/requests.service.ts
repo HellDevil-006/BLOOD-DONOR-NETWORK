@@ -11,6 +11,7 @@ import {
   CreateBloodRequestInput,
   ESCALATION_RADII_KM,
   ListRequestsQuery,
+  NotifySmsInput,
   RequestDonorMatch,
   RequestStatus,
   RespondToRequestInput,
@@ -75,9 +76,10 @@ export class RequestsService {
 
     let matchedCount = 0;
     let searchRadiusKm = targetRadius;
+    const sendSms = Boolean(input.sendSms);
     for (const radiusKm of radiiToTry) {
       searchRadiusKm = radiusKm;
-      const newlyNotified = await this.matchAndNotifyDonors(request.id, radiusKm, 30);
+      const newlyNotified = await this.matchAndNotifyDonors(request.id, radiusKm, 30, sendSms);
       matchedCount += newlyNotified;
     }
 
@@ -101,7 +103,12 @@ export class RequestsService {
     };
   }
 
-  async matchAndNotifyDonors(requestId: string, radiusKm: number, batchLimit = 20): Promise<number> {
+  async matchAndNotifyDonors(
+    requestId: string,
+    radiusKm: number,
+    batchLimit = 20,
+    sendSms = false,
+  ): Promise<number> {
     const request = await this.prisma.bloodRequest.findUnique({
       where: { id: requestId },
       include: { responses: { select: { donorId: true } } },
@@ -143,6 +150,7 @@ export class RequestsService {
       city: request.city,
       urgency: request.urgency,
       radiusKm,
+      sendSms,
     });
 
     return matches.length;
@@ -158,6 +166,52 @@ export class RequestsService {
     }
     const newlyNotified = await this.matchAndNotifyDonors(requestId, radiusKm, 30);
     return { requestId, radiusKm, newlyNotified };
+  }
+
+  async sendPhoneSmsAlert(
+    requestId: string,
+    userId: string,
+    role: UserRole,
+    input: NotifySmsInput,
+  ) {
+    const request = await this.prisma.bloodRequest.findUnique({
+      where: { id: requestId },
+      include: { responses: { select: { donorId: true, status: true } } },
+    });
+    if (!request) {
+      throw new NotFoundException('Blood request not found');
+    }
+    if (request.requesterId !== userId && role !== 'ADMIN') {
+      throw new ForbiddenException('Only the requester or an admin can send phone SMS alerts');
+    }
+    if (request.status !== 'OPEN') {
+      throw new BadRequestException('Cannot send emergency SMS for a closed blood request');
+    }
+
+    const radiusKm = input.radiusKm ?? 30;
+    await this.matchAndNotifyDonors(requestId, radiusKm, 30, false);
+
+    const refreshed = await this.prisma.bloodRequest.findUnique({
+      where: { id: requestId },
+      include: { responses: { select: { donorId: true, status: true } } },
+    });
+
+    const targetDonorIds = (refreshed?.responses || [])
+      .filter((r) => r.status !== 'DECLINED')
+      .map((r) => r.donorId);
+
+    const bloodGroup = fromPrismaBloodGroup(request.bloodGroup);
+    const defaultMsg = `[BloodNetwork ${request.urgency}] ${bloodGroup} blood (${request.units} unit) needed urgently at ${request.hospitalName}, ${request.city}. Open BloodNetwork to respond!`;
+    const message = input.customMessage?.trim() || defaultMsg;
+
+    const smsResult = await this.notificationsService.sendPhoneSmsToDonors(targetDonorIds, message);
+
+    return {
+      requestId,
+      radiusKm,
+      recipientCount: targetDonorIds.length,
+      ...smsResult,
+    };
   }
 
   async listRequests(query: ListRequestsQuery, currentUserId?: string): Promise<BloodRequestSummary[]> {

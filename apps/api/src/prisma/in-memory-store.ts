@@ -360,6 +360,7 @@ export class InMemoryStore {
         .filter((u) => {
           if (where.deletedAt === null && u.deletedAt !== null) return false;
           if (where.role && u.role !== where.role) return false;
+          if (where.id?.in && !where.id.in.includes(u.id)) return false;
           return true;
         })
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())

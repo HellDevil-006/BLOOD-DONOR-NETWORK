@@ -40,6 +40,7 @@ export default function NewRequestPage() {
       longitude: 77.209,
       city: 'New Delhi',
       radiusKm: DEFAULT_SEARCH_RADIUS_KM,
+      sendSms: true,
     },
   });
 
@@ -238,6 +239,19 @@ export default function NewRequestPage() {
               ))}
             </select>
           </div>
+
+          <label className="flex items-start gap-2.5 rounded-xl border border-red-100 bg-red-50/70 p-3 text-xs text-slate-700">
+            <input
+              type="checkbox"
+              {...register('sendSms')}
+              className="mt-0.5 h-4 w-4 accent-red-600"
+            />
+            <span>
+              <strong className="text-red-700">Send SMS to Donors&apos; Phones Immediately:</strong>{' '}
+              Dispatches an emergency phone SMS alert to matched donors within your selected area
+              range.
+            </span>
+          </label>
 
           <div>
             <label className="block text-sm font-medium text-slate-700">

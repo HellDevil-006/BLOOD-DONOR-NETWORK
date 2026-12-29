@@ -1,11 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BloodRequestSummary, RequestDonorMatch } from '@blood-donor/shared';
-import { PhoneCall } from 'lucide-react';
+import { MessageSquare, PhoneCall, Send } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
@@ -56,6 +57,35 @@ export default function RequestDetailPage() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['request-detail', params.id] });
+    },
+  });
+
+  const [smsStatusBanner, setSmsStatusBanner] = useState<string | null>(null);
+
+  const notifySmsMutation = useMutation({
+    mutationFn: (radiusKm: number) =>
+      apiFetch<{
+        recipientCount: number;
+        provider: string;
+        sentCount: number;
+        failedCount: number;
+      }>(`/requests/${params.id}/notify-sms`, {
+        method: 'POST',
+        body: JSON.stringify({ radiusKm }),
+      }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['request-detail', params.id] });
+      if (res.recipientCount === 0) {
+        setSmsStatusBanner('No eligible donors found in 30 km right now. Try expanding or waiting.');
+      } else if (res.provider === 'SIMULATED') {
+        setSmsStatusBanner(
+          `Phone SMS alert prepared for ${res.sentCount} donor(s) (Dev/Log mode — add Fast2SMS / MSG91 / Twilio key on Render for live carrier SMS).`,
+        );
+      } else {
+        setSmsStatusBanner(
+          `Live Phone SMS sent to ${res.sentCount} donor(s) via ${res.provider}!`,
+        );
+      }
     },
   });
 
@@ -116,15 +146,42 @@ export default function RequestDetailPage() {
           </p>
           {req.notes && <p className="mt-2 text-xs text-slate-500">Note: {req.notes}</p>}
           {req.requesterPhone && (
-            <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
-              <PhoneCall className="h-4 w-4" /> Requester Phone: {req.requesterPhone}
-            </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <a
+                href={`tel:${req.requesterPhone}`}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-emerald-700 hover:bg-emerald-100"
+              >
+                <PhoneCall className="h-3.5 w-3.5" /> Call {req.requesterPhone}
+              </a>
+              <a
+                href={`sms:${req.requesterPhone}?body=${encodeURIComponent(`Hi ${req.requesterName}, I can donate ${req.bloodGroup} blood for ${req.hospitalName}.`)}`}
+                className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2.5 py-1 text-sky-700 hover:bg-sky-100"
+              >
+                <MessageSquare className="h-3.5 w-3.5" /> Phone SMS
+              </a>
+              <a
+                href={`https://wa.me/${req.requesterPhone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${req.requesterName}, I can donate ${req.bloodGroup} blood at ${req.hospitalName}.`)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg bg-green-50 px-2.5 py-1 text-green-700 hover:bg-green-100"
+              >
+                WhatsApp
+              </a>
+            </div>
           )}
         </div>
 
         <div className="flex flex-wrap gap-2">
           {isOwner && req.status === 'OPEN' && (
             <>
+              <button
+                onClick={() => notifySmsMutation.mutate(30)}
+                disabled={notifySmsMutation.isPending}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {notifySmsMutation.isPending ? 'Sending SMS...' : 'Send Phone SMS Alert'}
+              </button>
               <button
                 onClick={() => expandMutation.mutate(30)}
                 disabled={expandMutation.isPending}
@@ -169,6 +226,18 @@ export default function RequestDetailPage() {
         </div>
       </div>
 
+      {smsStatusBanner && (
+        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
+          {smsStatusBanner}
+        </div>
+      )}
+
+      {notifySmsMutation.error instanceof ApiError && (
+        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+          {notifySmsMutation.error.message}
+        </div>
+      )}
+
       {respondMutation.error instanceof ApiError && (
         <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
           {respondMutation.error.message}
@@ -212,12 +281,28 @@ export default function RequestDetailPage() {
                   <p className="mt-1 text-xs text-slate-500">~{res.distanceKm} km away</p>
                 )}
                 {res.donorPhone && (
-                  <a
-                    href={`tel:${res.donorPhone}`}
-                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 underline"
-                  >
-                    <PhoneCall className="h-3.5 w-3.5" /> {res.donorPhone}
-                  </a>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                    <a
+                      href={`tel:${res.donorPhone}`}
+                      className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-1 text-emerald-800 hover:bg-emerald-200"
+                    >
+                      <PhoneCall className="h-3 w-3" /> {res.donorPhone}
+                    </a>
+                    <a
+                      href={`sms:${res.donorPhone}?body=${encodeURIComponent(`Urgent: Need ${req.bloodGroup} blood at ${req.hospitalName}, ${req.city}. Thank you for accepting!`)}`}
+                      className="inline-flex items-center gap-1 rounded-md bg-sky-100 px-2 py-1 text-sky-800 hover:bg-sky-200"
+                    >
+                      <MessageSquare className="h-3 w-3" /> SMS
+                    </a>
+                    <a
+                      href={`https://wa.me/${res.donorPhone.replace(/\D/g, '')}?text=${encodeURIComponent(`Urgent: Need ${req.bloodGroup} blood at ${req.hospitalName}, ${req.city}. Thank you for accepting!`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md bg-green-100 px-2 py-1 text-green-800 hover:bg-green-200"
+                    >
+                      WhatsApp
+                    </a>
+                  </div>
                 )}
               </div>
             ))}

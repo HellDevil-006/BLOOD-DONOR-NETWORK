@@ -22,6 +22,7 @@ describe('RequestsService', () => {
   const mockNotificationsService = {
     dispatchDonorAlerts: jest.fn(),
     createUserNotification: jest.fn(),
+    sendPhoneSmsToDonors: jest.fn(),
   } as any;
 
   let service: RequestsService;
@@ -117,6 +118,19 @@ describe('RequestsService', () => {
 
     await expect(
       service.updateStatus('req-1', 'other-user', 'DONOR', { status: 'CANCELLED' }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('prevents non-owner from triggering phone SMS alert', async () => {
+    mockPrisma.bloodRequest.findUnique.mockResolvedValue({
+      id: 'req-1',
+      requesterId: 'owner-1',
+      status: 'OPEN',
+      responses: [],
+    });
+
+    await expect(
+      service.sendPhoneSmsAlert('req-1', 'other-user', 'DONOR', { radiusKm: 30 }),
     ).rejects.toThrow(ForbiddenException);
   });
 });

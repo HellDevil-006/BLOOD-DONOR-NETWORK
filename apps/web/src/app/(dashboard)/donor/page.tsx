@@ -371,10 +371,31 @@ export default function DonorDashboardPage() {
 
                 {item.responseStatus === 'ACCEPTED' && item.request.requesterPhone && (
                   <div className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-                    Requester Contact: <strong>{item.request.requesterName}</strong> &middot;{' '}
-                    <a href={`tel:${item.request.requesterPhone}`} className="underline">
-                      {item.request.requesterPhone}
-                    </a>
+                    <div>
+                      Requester Contact: <strong>{item.request.requesterName}</strong>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5 font-semibold">
+                      <a
+                        href={`tel:${item.request.requesterPhone}`}
+                        className="rounded-md bg-emerald-100 px-2 py-1 text-emerald-900 hover:bg-emerald-200"
+                      >
+                        Call {item.request.requesterPhone}
+                      </a>
+                      <a
+                        href={`sms:${item.request.requesterPhone}?body=${encodeURIComponent(`Hi ${item.request.requesterName}, I accepted your ${item.request.bloodGroup} blood request for ${item.request.hospitalName}.`)}`}
+                        className="rounded-md bg-sky-100 px-2 py-1 text-sky-800 hover:bg-sky-200"
+                      >
+                        Phone SMS
+                      </a>
+                      <a
+                        href={`https://wa.me/${item.request.requesterPhone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${item.request.requesterName}, I accepted your ${item.request.bloodGroup} blood request for ${item.request.hospitalName}.`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-md bg-green-100 px-2 py-1 text-green-800 hover:bg-green-200"
+                      >
+                        WhatsApp
+                      </a>
+                    </div>
                   </div>
                 )}
 
