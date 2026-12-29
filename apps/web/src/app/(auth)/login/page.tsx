@@ -161,22 +161,22 @@ export default function LoginPage() {
               </button>
             </div>
 
-            <div className="mt-2.5 flex items-center gap-3">
+            <div className="mt-2.5 flex flex-col gap-3 sm:flex-row sm:items-center">
               {captcha?.svgDataUrl ? (
                 <img
                   src={captcha.svgDataUrl}
                   alt="CAPTCHA challenge"
-                  className="h-14 w-44 rounded-lg border border-slate-200 bg-white object-contain"
+                  className="h-14 w-full shrink-0 rounded-lg border border-slate-200 bg-white object-contain sm:w-44"
                 />
               ) : captchaLoading ? (
-                <div className="flex h-14 w-44 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-center text-xs text-slate-500">
+                <div className="flex h-14 w-full shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white px-2 text-center text-xs text-slate-500 sm:w-44">
                   {captchaError || 'Loading...'}
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => loadCaptcha(0)}
-                  className="flex h-14 w-44 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-2 text-center text-xs font-medium text-red-700 hover:bg-red-100"
+                  className="flex h-14 w-full shrink-0 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-2 text-center text-xs font-medium text-red-700 hover:bg-red-100 sm:w-44"
                 >
                   Tap to Retry
                 </button>
@@ -189,7 +189,7 @@ export default function LoginPage() {
                 placeholder="Type code"
                 value={captchaAnswer}
                 onChange={(e) => setCaptchaAnswer(e.target.value.toUpperCase())}
-                className="h-14 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-center font-mono text-base font-bold uppercase tracking-widest focus:border-red-500 focus:outline-none"
+                className="h-14 min-w-0 w-full flex-1 rounded-lg border border-slate-300 bg-white px-3 text-center font-mono text-base font-bold uppercase tracking-widest focus:border-red-500 focus:outline-none"
               />
             </div>
 
